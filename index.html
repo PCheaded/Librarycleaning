@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Библиотека — Уборка книг</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- ЭКРАН МЕНЮ -->
+    <section id="menuScreen" class="screen active">
+      <div class="menu-box">
+        <h1>📚 Библиотека</h1>
+        <p class="subtitle">Уборка книг на полки</p>
+
+        <div class="menu-section">
+          <h2>Сложность</h2>
+          <div class="difficulty-grid" id="difficultyGrid">
+            <!-- заполняется из JS -->
+          </div>
+        </div>
+
+        <div class="menu-section">
+          <h2>Секретные тома</h2>
+          <div class="secret-grid" id="secretGrid">
+            <!-- заполняется из JS -->
+          </div>
+        </div>
+
+        <div class="menu-section">
+          <h2>Улучшения</h2>
+          <div class="upgrades-list" id="upgradesList">
+            <!-- заполняется из JS -->
+          </div>
+        </div>
+
+        <button id="startBtn" class="primary-btn">Начать уборку</button>
+        <button id="resetBtn" class="ghost-btn">Сбросить прогресс</button>
+      </div>
+    </section>
+
+    <!-- ЭКРАН ИГРЫ -->
+    <section id="gameScreen" class="screen">
+      <header class="game-header">
+        <button id="backBtn" class="ghost-btn small">← Меню</button>
+        <div class="header-info">
+          <span class="difficulty-badge" id="difficultyBadge">Лёгкая</span>
+          <span>На полу: <b id="floorCount">0</b></span>
+          <span>На полках: <b id="shelfCount">0</b></span>
+          <span>Секретные: <b id="secretCount">0</b></span>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-bar"><div id="progressFill"></div></div>
+        </div>
+      </header>
+
+      <div id="shelves"></div>
+      <div id="floorArea"></div>
+      <div class="hint" id="hintText">
+        Перетащите книгу в шкаф соответствующего жанра. Цвет = жанр.
+      </div>
+    </section>
+
+    <!-- ЭКРАН ПОБЕДЫ -->
+    <div id="winScreen" class="overlay">
+      <div class="win-box">
+        <h2>🎉 Уборка завершена!</h2>
+        <p id="winStats"></p>
+        <div id="winSecret" class="win-secret"></div>
+        <button id="nextBtn" class="primary-btn">Продолжить</button>
+      </div>
+    </div>
+
+    <!-- ЭКРАН СЕКРЕТНОЙ КОМНАТЫ (Том 8) -->
+    <div id="candleRoom" class="overlay">
+      <div class="candle-box">
+        <h2>🕯️ Комната Сошедшей</h2>
+        <div class="candle-visual">
+          <div class="candle">
+            <div class="flame"></div>
+            <div class="wax"></div>
+          </div>
+        </div>
+        <p class="candle-text">
+          «Я — Сошедшая. Принеси мне грешные тома — и я дам тебе силу.»
+        </p>
+        <div class="upgrades-shop" id="upgradesShop"></div>
+        <button id="closeCandleBtn" class="ghost-btn">Закрыть</button>
+      </div>
+    </div>
+
+    <!-- ТОСТ -->
+    <div id="toast" class="toast"></div>
+
+    <!-- ПРИЗРАК КНИГИ -->
+    <div id="ghost"></div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/secret.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

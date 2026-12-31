@@ -8,30 +8,63 @@
 </head>
 <body>
   <div id="app">
-    <!-- ЭКРАН МЕНЮ -->
+    <!-- ЭКРАН МЕНЮ (КОМНАТА) -->
     <section id="menuScreen" class="screen active">
-      <div class="menu-bg-glow"></div>
-      <div class="menu-box">
-        <h1>📚 Библиотека</h1>
-        <p class="subtitle">Уборка книг на полки</p>
+      <div class="room-bg"></div>
+      <div class="room-vignette"></div>
+      <div class="room-lamp"></div>
 
-        <div class="menu-section">
-          <h2>Сложность</h2>
-          <div class="difficulty-grid" id="difficultyGrid"></div>
+      <div class="room">
+        <!-- Заголовок на стене -->
+        <div class="room-header">
+          <h1>📚 Библиотека</h1>
+          <p class="subtitle">Уборка книг на полки</p>
         </div>
 
-        <div class="menu-section">
-          <h2>Грешные тома</h2>
-          <div class="secret-grid" id="secretGrid"></div>
+        <!-- Шкаф сложностей (слева) -->
+        <div class="wardrobe wardrobe-difficulty">
+          <div class="wardrobe-top"></div>
+          <div class="wardrobe-title">Сложность</div>
+          <div class="wardrobe-body">
+            <div class="difficulty-grid" id="difficultyGrid"></div>
+          </div>
+          <div class="wardrobe-legs"><span></span><span></span></div>
         </div>
 
-        <div class="menu-section">
-          <h2>Улучшения</h2>
-          <div class="upgrades-list" id="upgradesList"></div>
+        <!-- Шкаф грешных томов (справа) -->
+        <div class="wardrobe wardrobe-secret">
+          <div class="wardrobe-top"></div>
+          <div class="wardrobe-title">🕯️ Грешные тома</div>
+          <div class="wardrobe-body">
+            <div class="secret-grid" id="secretGrid"></div>
+          </div>
+          <div class="wardrobe-legs"><span></span><span></span></div>
         </div>
 
-        <button id="startBtn" class="primary-btn">Начать уборку</button>
-        <button id="resetBtn" class="ghost-btn">Сбросить прогресс</button>
+        <!-- Стол с улучшениями (центр, снизу) -->
+        <div class="table-zone">
+          <div class="table-top">
+            <div class="table-title">Улучшения</div>
+            <div class="upgrades-list" id="upgradesList"></div>
+          </div>
+          <div class="table-legs"><span></span><span></span></div>
+        </div>
+
+        <!-- Кнопки на полу -->
+        <div class="floor-buttons">
+          <button id="startBtn" class="primary-btn">Начать уборку</button>
+          <button id="resetBtn" class="ghost-btn">Сбросить прогресс</button>
+        </div>
+
+        <!-- Декор: свечи на полу -->
+        <div class="deco-candle deco-candle-1">
+          <div class="mini-flame"></div>
+          <div class="mini-wax"></div>
+        </div>
+        <div class="deco-candle deco-candle-2">
+          <div class="mini-flame"></div>
+          <div class="mini-wax"></div>
+        </div>
       </div>
     </section>
 
@@ -64,7 +97,7 @@
         <div class="floor-pattern"></div>
       </div>
       <div class="hint" id="hintText">
-        Перетащите книгу в шкаф соответствующего жанра. Секретные тома — на грешную полку.
+        Перетащите книгу в шкаф соответствующего жанра. Грешные тома — на грешную полку.
       </div>
     </section>
 

@@ -12,13 +12,12 @@ const GENRES = [
 ];
 
 const DIFFICULTIES = [
-  { id: 'easy',   name: 'Лёгкая',    books: 40,  unlock: null },
-  { id: 'normal', name: 'Средняя',   books: 80,  unlock: 'easy' },
-  { id: 'hard',   name: 'Сложная',   books: 160, unlock: 'normal' },
-  { id: 'master', name: 'Мастерская',books: 320, unlock: 'hard' }
+  { id: 'easy',   name: 'Лёгкая',    icon: '🌿', books: 40,  unlock: null },
+  { id: 'normal', name: 'Средняя',   icon: '⚔️', books: 80,  unlock: 'easy' },
+  { id: 'hard',   name: 'Сложная',   icon: '🔥', books: 160, unlock: 'normal' },
+  { id: 'master', name: 'Мастерская',icon: '👑', books: 320, unlock: 'hard' }
 ];
 
-// 7 грешных томов + особый 8-й
 const SECRET_TOMES = [
   { id: 'wrath',    name: 'Гнев',        icon: '🔥', number: 1, special: false },
   { id: 'pride',    name: 'Гордыня',     icon: '👑', number: 2, special: false },
@@ -30,14 +29,14 @@ const SECRET_TOMES = [
   { id: 'fallen',   name: 'Сошедшая',    icon: '🕯️', number: 8, special: true }
 ];
 
-const SECRET_CHANCE = 1 / 5; // 20% шанс на секретный том
+const SECRET_CHANCE = 1 / 5;
 
 const UPGRADES = [
   {
     id: 'multi_2',
     name: 'Двойной захват',
     desc: 'Брать сразу 2 книги',
-    cost: 3, // стоимость в грешных томах
+    cost: 3,
     requires: 'fallen'
   },
   {

@@ -26,6 +26,7 @@ const App = {
       card.className = 'diff-card' + (isLocked ? ' locked' : '');
       card.dataset.id = d.id;
       card.innerHTML = `
+        <span class="diff-icon">${d.icon}</span>
         <div class="diff-name">${d.name}</div>
         <div class="diff-books">${d.books} книг</div>
       `;
@@ -40,7 +41,6 @@ const App = {
       grid.appendChild(card);
     });
 
-    // Выбираем первую доступную
     const firstUnlocked = DIFFICULTIES.find(d => unlocked.includes(d.id));
     if (firstUnlocked) {
       const el = grid.querySelector(`[data-id="${firstUnlocked.id}"]`);
@@ -122,6 +122,14 @@ const App = {
     document.getElementById('closeCandleBtn').addEventListener('click', () => {
       document.getElementById('candleRoom').classList.remove('show');
     });
+
+    // Клик по найденной Сошедшей
+    document.getElementById('secretGrid').addEventListener('click', (e) => {
+      const card = e.target.closest('.secret-card');
+      if (card && card.classList.contains('special') && card.classList.contains('found')) {
+        this.openCandleRoom();
+      }
+    });
   },
 
   startGame(difficultyId) {
@@ -130,7 +138,6 @@ const App = {
 
     this.showScreen('game');
 
-    // Ждём, пока экран отрисуется
     setTimeout(() => {
       Game.init(this.progress, difficultyId);
     }, 50);
@@ -145,7 +152,6 @@ const App = {
     }
   },
 
-  // Открытие комнаты Сошедшей (вызывается при клике на найденный том 8)
   openCandleRoom() {
     const shop = document.getElementById('upgradesShop');
     shop.innerHTML = '';
@@ -187,12 +193,10 @@ const App = {
   },
 
   buyUpgrade(up) {
-    // Списываем грешные тома (не Сошедшую)
     const progress = this.progress;
     const greedIds = progress.secretTomеs.filter(id => id !== 'fallen');
     if (greedIds.length < up.cost) return;
 
-    // Удаляем нужное количество
     for (let i = 0; i < up.cost; i++) {
       const id = greedIds[i];
       const idx = progress.secretTomеs.indexOf(id);
@@ -204,7 +208,7 @@ const App = {
     Storage.save(progress);
 
     this.toast(`Куплено: ${up.name}`);
-    this.openCandleRoom(); // перерисовать
+    this.openCandleRoom();
   },
 
   toast(msg) {
@@ -216,21 +220,6 @@ const App = {
   }
 };
 
-// Запуск
 window.addEventListener('load', () => {
   App.init();
-  // Открытие комнаты Сошедшей — по двойному клику на иконку 8-го тома в меню
-  document.getElementById('secretGrid').addEventListener('dblclick', (e) => {
-    const card = e.target.closest('.secret-card');
-    if (card && card.classList.contains('special') && card.classList.contains('found')) {
-      App.openCandleRoom();
-    }
-  });
-  // И по одиночному клику на найденный 8-й том — для удобства
-  document.getElementById('secretGrid').addEventListener('click', (e) => {
-    const card = e.target.closest('.secret-card');
-    if (card && card.classList.contains('special') && card.classList.contains('found')) {
-      App.openCandleRoom();
-    }
-  });
 });

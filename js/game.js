@@ -6,12 +6,13 @@ const Game = {
     books: [],
     placed: 0,
     total: 0,
-    foundSecret: [],       // id томов, выпавших на этом уровне (ещё не применены)
-    secretApplied: false,
+    foundSecret: [],
     dragging: null,
     ghostEl: null,
     floorEl: null,
     shelvesEl: null,
+    specialShelfEl: null,
+    specialShelfInner: null,
     progress: null,
     upgrades: {}
   },
@@ -23,9 +24,7 @@ const Game = {
     this.state.placed = 0;
     this.state.books = [];
     this.state.dragging = null;
-    this.state.secretApplied = false;
 
-    // Улучшения
     const owned = progress.upgrades || [];
     this.state.upgrades = {
       multi2: owned.includes('multi_2'),
@@ -34,17 +33,18 @@ const Game = {
       slow: owned.includes('slow_fall')
     };
 
-    // Ролл секретного тома
     this.state.foundSecret = SecretSystem.rollForRun(progress);
 
     this.state.floorEl = document.getElementById('floorArea');
     this.state.shelvesEl = document.getElementById('shelves');
+    this.state.specialShelfEl = document.getElementById('specialShelf');
+    this.state.specialShelfInner = document.getElementById('specialShelfInner');
     this.state.ghostEl = document.getElementById('ghost');
 
     this.renderShelves();
+    this.renderSpecialShelf();
     this.spawnBooks();
 
-    // Обновляем счётчик секретных
     document.getElementById('secretCount').textContent =
       progress.secretTomеs.length + '/8';
 
@@ -66,48 +66,48 @@ const Game = {
     });
   },
 
+  renderSpecialShelf() {
+    this.state.specialShelfInner.innerHTML = '';
+    this.state.specialShelfEl.classList.remove('drag-over', 'drag-wrong');
+  },
+
   spawnBooks() {
     const floor = this.state.floorEl;
-    floor.innerHTML = '';
+    // Очищаем только книги, оставляя фон
+    floor.querySelectorAll('.floor-book').forEach(b => b.remove());
+
     const w = floor.clientWidth || 800;
     const h = floor.clientHeight || 400;
 
     const total = this.state.total;
     const secretBookCount = this.state.foundSecret.length;
 
-    // Распределяем жанры поровну
     const genrePool = [];
     for (let i = 0; i < total; i++) {
       genrePool.push(GENRES[i % GENRES.length]);
     }
 
-    // Перемешиваем
     for (let i = genrePool.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [genrePool[i], genrePool[j]] = [genrePool[j], genrePool[i]];
     }
 
-    // Создаём книги
     for (let i = 0; i < total; i++) {
       const genre = genrePool[i];
-      const book = this.createBook(genre, w, h, false);
+      const book = this.createBook(genre, w, h);
       floor.appendChild(book);
       this.state.books.push(book);
     }
 
-    // Секретные книги — заменяем некоторые обычные (они «маскируются» под жанр)
-    // На самом деле секретный том — это отдельная книга со своим цветом.
-    // Размещаем их поверх, чтобы их было видно.
     for (let i = 0; i < secretBookCount; i++) {
       const secretId = this.state.foundSecret[i];
-      const secretGenre = GENRES[Math.floor(Math.random() * GENRES.length)];
-      const book = this.createSecretBook(secretId, secretGenre, w, h);
+      const book = this.createSecretBook(secretId, w, h);
       floor.appendChild(book);
       this.state.books.push(book);
     }
   },
 
-  createBook(genre, w, h, isSecret) {
+  createBook(genre, w, h) {
     const book = document.createElement('div');
     book.className = 'floor-book';
     book.dataset.genre = genre.id;
@@ -119,17 +119,17 @@ const Game = {
     return book;
   },
 
-  createSecretBook(secretId, genre, w, h) {
+  createSecretBook(secretId, w, h) {
     const secret = SECRET_TOMES.find(t => t.id === secretId);
     const book = document.createElement('div');
-    book.className = 'floor-book secret';
-    book.dataset.genre = genre.id;      // маскируется под жанр
+    book.className = 'floor-book secret' + (secret.special ? ' special' : '');
+    book.dataset.genre = 'secret';   // отдельная «полка» — грешная
     book.dataset.secret = secretId;
     book.style.background = secret.special
       ? 'linear-gradient(135deg, #ff5c7c, #7b5cff)'
-      : '#7b5cff';
+      : 'linear-gradient(135deg, #7b5cff, #b388ff)';
     book.textContent = secret.icon;
-    book.title = `Секретный том: ${secret.name}`;
+    book.title = `Грешный том: ${secret.name}`;
     this.positionBook(book, w, h);
     this.attachDrag(book);
     return book;
@@ -156,15 +156,9 @@ const Game = {
     book.setPointerCapture(e.pointerId);
 
     const ghost = this.state.ghostEl;
-    ghost.style.display = 'block';
+    ghost.style.display = 'flex';
     ghost.style.background = book.style.background;
     ghost.textContent = book.textContent;
-    ghost.style.display = 'flex';
-    ghost.style.alignItems = 'center';
-    ghost.style.justifyContent = 'center';
-    ghost.style.color = 'rgba(0,0,0,0.5)';
-    ghost.style.fontWeight = '700';
-    ghost.style.fontSize = '0.55rem';
 
     this.moveGhost(e.clientX, e.clientY);
 
@@ -195,16 +189,32 @@ const Game = {
     document.querySelectorAll('.shelf').forEach(s => {
       s.classList.remove('drag-over', 'drag-wrong');
     });
+    this.state.specialShelfEl.classList.remove('drag-over', 'drag-wrong');
 
     const el = document.elementFromPoint(x, y);
-    if (!el) return;
-    const shelf = el.closest('.shelf');
-    if (!shelf || !this.state.dragging) return;
+    if (!el || !this.state.dragging) return;
 
     const bookGenre = this.state.dragging.dataset.genre;
-    const shelfGenre = shelf.dataset.genre;
+    const isSecret = bookGenre === 'secret';
 
-    if (bookGenre === shelfGenre) {
+    // Проверяем специальную полку
+    const specialShelf = el.closest('.special-shelf');
+    if (specialShelf) {
+      if (isSecret) {
+        this.state.specialShelfEl.classList.add('drag-over');
+      } else {
+        this.state.specialShelfEl.classList.add('drag-wrong');
+      }
+      return;
+    }
+
+    const shelf = el.closest('.shelf');
+    if (!shelf) return;
+
+    if (isSecret) {
+      // Секретный том нельзя положить в обычный шкаф
+      shelf.classList.add('drag-wrong');
+    } else if (shelf.dataset.genre === bookGenre) {
       shelf.classList.add('drag-over');
     } else {
       shelf.classList.add('drag-wrong');
@@ -224,12 +234,21 @@ const Game = {
     document.querySelectorAll('.shelf').forEach(s => {
       s.classList.remove('drag-over', 'drag-wrong');
     });
+    this.state.specialShelfEl.classList.remove('drag-over', 'drag-wrong');
 
     const el = document.elementFromPoint(e.clientX, e.clientY);
-    const shelf = el ? el.closest('.shelf') : null;
+    const isSecret = book.dataset.genre === 'secret';
 
-    if (shelf && shelf.dataset.genre === book.dataset.genre) {
-      this.placeBook(book, shelf);
+    if (isSecret) {
+      const specialShelf = el ? el.closest('.special-shelf') : null;
+      if (specialShelf) {
+        this.placeSecretBook(book);
+      }
+    } else {
+      const shelf = el ? el.closest('.shelf') : null;
+      if (shelf && shelf.dataset.genre === book.dataset.genre) {
+        this.placeBook(book, shelf);
+      }
     }
 
     this.state.dragging = null;
@@ -242,15 +261,7 @@ const Game = {
     const container = shelf.querySelector('.shelf-books');
     const mini = document.createElement('div');
     mini.className = 'book';
-    const isSecret = book.dataset.secret !== 'false';
-
-    if (isSecret) {
-      mini.classList.add('secret');
-      mini.style.background = book.style.background;
-    } else {
-      mini.style.background = book.style.background;
-    }
-
+    mini.style.background = book.style.background;
     container.appendChild(mini);
 
     const countEl = shelf.querySelector('.shelf-count');
@@ -259,14 +270,46 @@ const Game = {
     this.state.placed++;
     this.updateStats();
 
-    if (this.state.placed >= this.state.total + this.state.foundSecret.length) {
+    this.checkWin();
+  },
+
+  placeSecretBook(book) {
+    const secretId = book.dataset.secret;
+    const secret = SECRET_TOMES.find(t => t.id === secretId);
+
+    book.remove();
+    this.state.books = this.state.books.filter(b => b !== book);
+
+    const mini = document.createElement('div');
+    mini.className = 'book';
+    mini.style.background = book.style.background;
+    mini.textContent = secret.icon;
+    mini.style.display = 'flex';
+    mini.style.alignItems = 'center';
+    mini.style.justifyContent = 'center';
+    mini.style.fontSize = '0.5rem';
+    this.state.specialShelfInner.appendChild(mini);
+
+    this.state.placed++;
+    this.updateStats();
+
+    // Тост о найденном томе
+    if (window.App) {
+      App.toast(`🕯️ Грешный том на полке: ${secret.icon} ${secret.name}`);
+    }
+
+    this.checkWin();
+  },
+
+  checkWin() {
+    const totalAll = this.state.total + this.state.foundSecret.length;
+    if (this.state.placed >= totalAll) {
       this.onWin();
     }
   },
 
   updateStats() {
-    document.getElementById('floorCount').textContent =
-      this.state.books.length;
+    document.getElementById('floorCount').textContent = this.state.books.length;
     document.getElementById('shelfCount').textContent = this.state.placed;
 
     const totalAll = this.state.total + this.state.foundSecret.length;
@@ -275,7 +318,6 @@ const Game = {
   },
 
   onWin() {
-    // Применяем секретные тома
     const progress = this.state.progress;
     const { added, duplicate } = SecretSystem.applyFound(
       progress, this.state.foundSecret
@@ -284,7 +326,6 @@ const Game = {
     progress.totalGames++;
     Storage.save(progress);
 
-    // Разблокируем следующую сложность
     const idx = DIFFICULTIES.findIndex(d => d.id === this.state.difficulty.id);
     if (idx >= 0 && idx + 1 < DIFFICULTIES.length) {
       const next = DIFFICULTIES[idx + 1];
@@ -294,17 +335,13 @@ const Game = {
       }
     }
 
-    // Открываем доступ к Сошедшей, если собраны все 7
-    const allSeven = SecretSystem.hasAllSeven(progress);
-    let message = `Книг на полках: ${this.state.placed}`;
-
     const winSecretEl = document.getElementById('winSecret');
     winSecretEl.innerHTML = '';
 
     if (added.length > 0) {
       added.forEach(id => {
         const t = SECRET_TOMES.find(x => x.id === id);
-        winSecretEl.innerHTML += `🔮 Найден секретный том: <b>${t.icon} ${t.name}</b><br>`;
+        winSecretEl.innerHTML += `🔮 Найден грешный том: <b>${t.icon} ${t.name}</b><br>`;
       });
     } else if (duplicate.length > 0) {
       duplicate.forEach(id => {
@@ -312,14 +349,15 @@ const Game = {
         winSecretEl.innerHTML += `🔮 Дубликат: <b>${t.icon} ${t.name}</b> (уже есть)<br>`;
       });
     } else {
-      winSecretEl.innerHTML = `<span style="color:#666">Секретный том не выпал...</span>`;
+      winSecretEl.innerHTML = `<span style="color:#666">Грешный том не выпал...</span>`;
     }
 
-    if (allSeven && !SecretSystem.hasFallen(progress) && added.includes('fallen')) {
+    if (added.includes('fallen')) {
       winSecretEl.innerHTML += `<br>🕯️ <b>Сошедшая открыла дверь в свою комнату!</b>`;
     }
 
-    document.getElementById('winStats').textContent = message;
+    document.getElementById('winStats').textContent =
+      `Книг на полках: ${this.state.placed}`;
     document.getElementById('winScreen').classList.add('show');
   }
 };
